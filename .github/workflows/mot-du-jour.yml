@@ -1,0 +1,38 @@
+name: Mot du jour
+
+on:
+  schedule:
+    # Toutes les heures : le script n'envoie qu'une fois par jour, à l'heure choisie dans la page admin.
+    - cron: '7 * * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'next = envoyer le prochain mot maintenant, test = notification de test'
+        type: choice
+        default: next
+        options: [next, test]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mot-du-jour
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --omit=dev
+      - run: node scripts/send.mjs
+        env:
+          PASSPHRASE: ${{ secrets.PASSPHRASE }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          MODE: ${{ github.event_name == 'schedule' && 'auto' || inputs.mode }}

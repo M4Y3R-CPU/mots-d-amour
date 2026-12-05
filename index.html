@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mots d'amour</title>
+<meta name="theme-color" content="#d8d3ca">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schoolbell&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="paper.css">
+<style>
+  .wrap {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 40px);
+    position: relative;
+  }
+  header { position: relative; display: flex; align-items: flex-end; justify-content: space-between; margin: 6px 0 30px; min-height: 64px; }
+  header .logo { height: 56px; display: block; }
+  header .logo-heart { position: absolute; left: 218px; top: -4px; width: 30px; --r: 8deg; }
+  .count {
+    font-weight: 700; font-size: 18px;
+    background: var(--sheet); border: 2px solid var(--ink); border-radius: var(--wobble-c);
+    padding: 3px 12px 1px; transform: rotate(2deg); box-shadow: 2px 2px 0 var(--ink);
+  }
+  .count:empty { display: none; }
+
+  .notice { transform: rotate(-.6deg); background: var(--khaki); --sk-fill: var(--khaki); }
+  .notice h2 { font-size: 25px; }
+  .notice p { margin: 4px 0 14px; color: var(--ink-soft); font-size: 19px; }
+  .notice p:last-child { margin-bottom: 0; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .code {
+    font: 12px/1.4 ui-monospace, Menlo, monospace;
+    background: var(--paper); border: 2px dashed var(--ink-soft); border-radius: 10px;
+    padding: 8px 10px; word-break: break-all; max-height: 74px; overflow: hidden; color: var(--ink-soft);
+    margin: 0 0 16px;
+  }
+
+  .today { padding: 34px 24px 24px; margin-top: 18px; transform: rotate(.6deg); cursor: pointer; }
+  .today .label { font-size: 21px; font-weight: 700; margin-bottom: 14px; display: inline-block; }
+  .today .text { font-size: clamp(30px, 8.4vw, 38px); line-height: 1.12; font-weight: 700; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+  .today .meta { margin-top: 20px; font-size: 19px; color: var(--ink-soft); }
+  .today .corner { right: -16px; bottom: -20px; width: 56px; --r: 12deg; }
+  .today.pop { animation: pop .5s steps(4) both; }
+  @keyframes pop { from { transform: rotate(-4deg) scale(.9); opacity: 0; } to { transform: rotate(.6deg); opacity: 1; } }
+
+  .empty { text-align: center; padding: 30px 22px 30px; transform: rotate(-.5deg); }
+  .empty img { width: min(250px, 70%); --r: -3deg; display: block; margin: 0 auto 10px; }
+  .empty .big { font-size: 30px; font-weight: 700; line-height: 1.1; margin: 4px 0 6px; }
+  .empty p { color: var(--ink-soft); margin: 0; }
+
+  h3 { font-size: 26px; margin: 40px 6px 16px; }
+  .list { display: grid; gap: 18px; }
+  .item { padding: 14px 18px 12px; margin: 0; box-shadow: 3px 4px 0 var(--ink); }
+  .item:nth-child(3n+1) { transform: rotate(-.7deg); }
+  .item:nth-child(3n+2) { transform: rotate(.5deg); border-radius: var(--wobble-b); }
+  .item:nth-child(3n) { transform: rotate(-.2deg); border-radius: var(--wobble-c); }
+  .item .text { font-size: 23px; line-height: 1.2; white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; }
+  .item .meta { font-size: 17px; color: var(--ink-soft); margin-top: 6px; }
+  .item .mini { right: 10px; top: -14px; width: 28px; }
+  .item.hl { --sk-fill: var(--pink-light); }
+
+  footer { margin-top: 40px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img class="logo" src="art/luvu.png" alt="LUV U">
+    <img class="sticker logo-heart boil slow" src="art/h-lime.png" alt="">
+    <div class="count" id="count"></div>
+  </header>
+
+  <div id="notices"></div>
+  <main id="main"></main>
+
+  <footer>
+    <button id="showCode" class="plain" hidden>mon code d'appareil</button>
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="idb.js"></script>
+<script>
+  const $ = (s) => document.querySelector(s);
+  const params = new URLSearchParams(location.search);
+  let reg = null;
+  let installEvt = null;
+  let forceCode = false;
+
+  function el(tag, props = {}, ...kids) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k === 'class') n.className = v;
+      else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+      else n.setAttribute(k, v);
+    }
+    for (const k of kids.flat()) if (k != null) n.append(k.nodeType ? k : String(k));
+    return n;
+  }
+  const HEARTS = ['h-lime', 'h-orange', 'h-magenta', 'h-blue', 'h-mint', 'h-peach'];
+  function sticker(name, cls, rot) {
+    const i = el('img', { class: 'sticker boil ' + cls, src: `art/${name}.png`, alt: '', 'aria-hidden': 'true' });
+    i.style.setProperty('--r', (rot ?? (Math.random() * 24 - 12)).toFixed(1) + 'deg');
+    i.style.animationDelay = (-Math.random() * 1.5).toFixed(2) + 's';
+    return i;
+  }
+  // petits coeurs qui s'envolent quand elle touche le mot
+  function burst(x, y) {
+    for (let k = 0; k < 7; k++) {
+      const i = el('img', { class: 'float-heart', src: `art/${HEARTS[k % HEARTS.length]}.png`, alt: '' });
+      i.style.left = (x - 20) + 'px';
+      i.style.top = (y - 20) + 'px';
+      i.style.setProperty('--dx', (Math.random() * 160 - 80).toFixed(0) + 'px');
+      i.style.setProperty('--dr', (Math.random() * 80 - 40).toFixed(0) + 'deg');
+      i.style.animationDelay = (k * 60) + 'ms';
+      document.body.append(i);
+      setTimeout(() => i.remove(), 1400 + k * 60);
+    }
+  }
+  function toast(t) {
+    const n = $('#toast');
+    n.textContent = t;
+    n.classList.add('show');
+    clearTimeout(toast.t);
+    toast.t = setTimeout(() => n.classList.remove('show'), 2200);
+  }
+
+  // ---------- dates ----------
+  const dayKey = (d) => d.toLocaleDateString('fr-CA');
+  function niceDate(iso) {
+    const d = new Date(iso);
+    const today = new Date();
+    const y = new Date(); y.setDate(y.getDate() - 1);
+    if (dayKey(d) === dayKey(today)) return "aujourd'hui";
+    if (dayKey(d) === dayKey(y)) return 'hier';
+    return d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: d.getFullYear() === today.getFullYear() ? undefined : 'numeric' });
+  }
+
+  // ---------- messages ----------
+  async function renderMessages(animate) {
+    let msgs = [];
+    try { msgs = await idbAll(); } catch {}
+    msgs.sort((a, b) => (b.sentAt || '').localeCompare(a.sentAt || ''));
+    const main = $('#main');
+    main.replaceChildren();
+    $('#count').textContent = msgs.length ? `${msgs.length} mot${msgs.length > 1 ? 's' : ''} ♥` : '';
+
+    if (!msgs.length) {
+      main.append(el('div', { class: 'card empty' },
+        el('img', { class: 'boil slow', src: 'art/heart-big.png', alt: '' }),
+        el('div', { class: 'big' }, 'ton premier mot arrive bientôt…'),
+        el('p', {}, 'chaque jour, une notif avec un petit mot rien que pour toi'),
+      ));
+      return;
+    }
+
+    const [first, ...rest] = msgs;
+    const isToday = dayKey(new Date(first.sentAt)) === dayKey(new Date());
+    const card = el('article', { class: 'card today' + (animate ? ' pop' : '') },
+      el('div', { class: 'tape pink' }),
+      el('div', { class: 'label scribble' }, first.kind ? first.title : isToday ? 'mot du jour' : 'dernier mot'),
+      el('p', { class: 'text' }, first.body || ''),
+      el('div', { class: 'meta' }, (first.from ? `— ${first.from}, ` : '— ') + niceDate(first.sentAt)),
+      sticker(HEARTS[msgs.length % HEARTS.length], 'corner', 12),
+    );
+    card.addEventListener('click', (e) => burst(e.clientX, e.clientY));
+    main.append(card);
+    // message spécial du jour : les coeurs s'envolent tout seuls à l'ouverture
+    if (first.kind && isToday) {
+      let done = false;
+      try { done = sessionStorage.getItem('fete') === first.id; sessionStorage.setItem('fete', first.id); } catch {}
+      if (!done) setTimeout(() => { const r = card.getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height / 2); }, 500);
+    }
+
+    if (rest.length) {
+      main.append(el('h3', {}, el('span', { class: 'scribble' }, 'tous tes mots')));
+      const list = el('div', { class: 'list' });
+      rest.forEach((m, i) => {
+        list.append(el('div', { class: 'card item' + (params.get('m') === m.id ? ' hl' : '') },
+          i % 3 === 0 ? sticker(HEARTS[(rest.length - i) % HEARTS.length], 'mini') : null,
+          el('p', { class: 'text' }, m.body || ''),
+          el('div', { class: 'meta' }, (m.kind ? m.title + ' · ' : '') + niceDate(m.sentAt)),
+        ));
+      });
+      main.append(list);
+    }
+  }
+
+  // ---------- notifications ----------
+  function b64urlToBytes(s) {
+    const pad = '='.repeat((4 - (s.length % 4)) % 4);
+    const b = atob((s + pad).replace(/-/g, '+').replace(/_/g, '/'));
+    return Uint8Array.from(b, (c) => c.charCodeAt(0));
+  }
+  function bytesToB64url(buf) {
+    let s = '';
+    new Uint8Array(buf).forEach((b) => (s += String.fromCharCode(b)));
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  const subCode = (sub) => 'MOT1.' + bytesToB64url(new TextEncoder().encode(JSON.stringify(sub.toJSON())));
+
+  async function getVapidKey() {
+    const r = await fetch('config.json?t=' + Date.now(), { cache: 'no-store' });
+    const c = await r.json();
+    return c.vapidPublicKey || '';
+  }
+
+  async function enableNotifications() {
+    try {
+      const perm = await Notification.requestPermission();
+      if (perm !== 'granted') return renderNotices();
+      const key = await getVapidKey();
+      if (!key) {
+        toast("L'app n'est pas encore tout à fait prête 🙈");
+        return renderNotices('notready');
+      }
+      let sub = await reg.pushManager.getSubscription();
+      if (sub) {
+        const cur = sub.options?.applicationServerKey ? bytesToB64url(sub.options.applicationServerKey) : '';
+        if (cur && cur !== key) { await sub.unsubscribe(); sub = null; }
+      }
+      if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64urlToBytes(key) });
+      forceCode = true;
+      renderNotices();
+    } catch (e) {
+      console.error(e);
+      toast('Oups, ça n\'a pas marché. Réessaie dans Chrome.');
+    }
+  }
+
+  async function renderNotices(state) {
+    const box = $('#notices');
+    box.replaceChildren();
+    const standalone = matchMedia('(display-mode: standalone)').matches;
+
+    if (installEvt && !standalone) {
+      box.append(el('div', { class: 'card notice' },
+        el('h2', {}, "ajoute-moi sur ton écran d'accueil"),
+        el('p', {}, 'Pour retrouver tes mots en un clic.'),
+        el('button', { onclick: async () => { installEvt.prompt(); await installEvt.userChoice; installEvt = null; renderNotices(); } }, 'Installer'),
+      ));
+    }
+
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !reg) {
+      box.append(el('div', { class: 'card notice' },
+        el('h2', {}, 'Ouvre ce lien dans Chrome'),
+        el('p', {}, 'Ce navigateur ne sait pas recevoir les notifications.'),
+      ));
+      return;
+    }
+
+    if (state === 'notready') {
+      box.append(el('div', { class: 'card notice' },
+        el('h2', {}, 'Presque prêt…'),
+        el('p', {}, "Ton chéri n'a pas encore fini l'installation. Réessaie un peu plus tard !"),
+        el('button', { class: 'ghost', onclick: enableNotifications }, 'Réessayer'),
+      ));
+      return;
+    }
+
+    if (Notification.permission === 'denied') {
+      box.append(el('div', { class: 'card notice' },
+        el('h2', {}, 'Les notifications sont bloquées'),
+        el('p', {}, 'Va dans les paramètres de ton téléphone > Applis > Chrome (ou « Mots d\'amour ») > Notifications, et autorise-les. Puis reviens ici.'),
+      ));
+      return;
+    }
+
+    const sub = Notification.permission === 'granted' ? await reg.pushManager.getSubscription() : null;
+    if (!sub) {
+      box.append(el('div', { class: 'card notice' },
+        el('h2', {}, 'active les notifs !'),
+        el('p', {}, 'Pour recevoir ton petit mot chaque jour.'),
+        el('button', { onclick: enableNotifications }, 'activer ♥'),
+      ));
+      $('#showCode').hidden = true;
+      return;
+    }
+
+    const code = subCode(sub);
+    $('#showCode').hidden = false;
+    let shared = null;
+    try { shared = localStorage.getItem('sharedCode'); } catch {}
+    if (shared === code && !forceCode) return;
+
+    box.append(el('div', { class: 'card notice' },
+      el('h2', {}, shared && shared !== code ? 'nouveau code à envoyer' : 'dernière étape !'),
+      el('p', {}, "Envoie ce code à ton chéri pour qu'il puisse t'écrire."),
+      el('div', { class: 'code' }, code),
+      el('div', { class: 'row' },
+        el('button', {
+          onclick: async () => {
+            if (navigator.share) {
+              try { await navigator.share({ text: code }); } catch { return; }
+            } else {
+              await navigator.clipboard.writeText(code);
+              toast('Code copié !');
+            }
+          },
+        }, navigator.share ? 'envoyer le code' : 'copier le code'),
+        el('button', {
+          class: 'ghost',
+          onclick: () => {
+            try { localStorage.setItem('sharedCode', code); } catch {}
+            forceCode = false;
+            renderNotices();
+            toast('Parfait 💌');
+          },
+        }, "c'est envoyé"),
+      ),
+    ));
+  }
+
+  // ---------- démarrage ----------
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; renderNotices(); });
+  window.addEventListener('appinstalled', () => { installEvt = null; renderNotices(); });
+  $('#showCode').addEventListener('click', () => { forceCode = true; renderNotices(); scrollTo({ top: 0, behavior: 'smooth' }); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) renderMessages(); });
+
+  (async () => {
+    renderMessages();
+    if ('serviceWorker' in navigator) {
+      try {
+        reg = await navigator.serviceWorker.register('sw.js');
+        await navigator.serviceWorker.ready;
+        navigator.serviceWorker.addEventListener('message', (e) => {
+          if (e.data?.type === 'new-message') renderMessages(true);
+        });
+      } catch (e) { console.error(e); }
+    }
+    renderNotices();
+  })();
+</script>
+<script src="sketch.js"></script>
+</body>
+</html>

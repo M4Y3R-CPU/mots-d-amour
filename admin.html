@@ -1,0 +1,741 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Mots d'amour · Admin</title>
+<link rel="icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schoolbell&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="paper.css">
+<style>
+  .wrap { max-width: 680px; margin: 0 auto; padding: calc(env(safe-area-inset-top) + 18px) 16px 60px; }
+  header { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 6px 0 28px; }
+  header .logo { height: 50px; display: block; }
+  header .h1 { left: 196px; top: -6px; width: 28px; --r: 10deg; }
+  .tag { font-weight: 700; font-size: 18px; background: var(--blue); border: 2px solid var(--ink); border-radius: var(--wobble-c); padding: 3px 12px 1px; transform: rotate(-2deg); box-shadow: 2px 2px 0 var(--ink); }
+  .card > .sticker { width: 34px; right: -12px; top: -16px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .between { justify-content: space-between; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+  @media (max-width: 520px) { .grid2 { grid-template-columns: 1fr; } }
+  .muted { color: var(--ink-soft); }
+  small { font-size: 17px; }
+  textarea.big { font-size: 23px; }
+  .help { font-size: 18px; color: var(--ink-soft); background: var(--khaki); --sk-fill: var(--khaki); border: 2px dashed var(--ink-soft); border-radius: var(--wobble-b); padding: 12px 14px; margin-top: 18px; }
+  .help ol { margin: 6px 0 0; padding-left: 20px; }
+  .err { color: #c0245c; font-weight: 700; margin-top: 10px; }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px; }
+  .stat { background: var(--sheet); border: var(--line); border-radius: var(--wobble-a); box-shadow: 3px 3px 0 var(--ink); padding: 10px 12px 8px; }
+  .stat:nth-child(1) { --sk-fill: var(--mint); background: var(--mint); transform: rotate(-1.2deg); }
+  .stat:nth-child(2) { --sk-fill: var(--pink-light); background: var(--pink-light); transform: rotate(.8deg); border-radius: var(--wobble-b); }
+  .stat:nth-child(3) { --sk-fill: #cfe6f7; background: #cfe6f7; transform: rotate(-.4deg); border-radius: var(--wobble-c); }
+  .stat .n { font-size: 40px; font-weight: 700; line-height: 1; }
+  .stat .l { font-size: 17px; line-height: 1.1; margin-top: 2px; }
+  .stat.warn { --sk-fill: var(--peach) !important; }
+  .banner { border: var(--line); border-radius: var(--wobble-b); box-shadow: 3px 3px 0 var(--ink); padding: 10px 14px; margin-bottom: 18px; background: var(--khaki); --sk-fill: var(--khaki); transform: rotate(-.4deg); }
+  .banner code { font-size: 15px; background: var(--sheet); padding: 1px 5px; border-radius: 5px; }
+
+  .list { display: grid; gap: 12px; }
+  .msg { border: 2px solid var(--ink); border-radius: var(--wobble-b); padding: 10px 10px 6px 14px; background: var(--sheet); }
+  .msg:nth-child(odd) { border-radius: var(--wobble-a); }
+  .msg .t { font-size: 22px; line-height: 1.2; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .msg .foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+  .msg .info { font-size: 17px; color: var(--ink-soft); }
+  .pill { display: inline-block; font-size: 16px; font-weight: 700; padding: 1px 9px 0; border: 2px solid var(--ink); border-radius: var(--wobble-c); background: var(--sheet); }
+  .pill.next { --sk-fill: var(--lime); }
+  .tools { display: flex; gap: 2px; }
+  .tools button { background: none; border: 0; box-shadow: none; color: var(--ink); padding: 6px 8px; font-size: 20px; border-radius: 8px; }
+  .tools button:hover:not(:disabled) { background: var(--pink-light); }
+  details summary { cursor: pointer; font-weight: 700; font-size: 26px; list-style: none; }
+  details summary.small-sum { font-size: 21px; }
+  .ev-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+  .ev-name { font-size: 23px; }
+  .ev-when { font-size: 17px; color: var(--ink-soft); }
+  .ev-soon { color: #c0245c; }
+  .msg textarea { min-height: 80px; margin-top: 6px; }
+  .msg input { margin-top: 6px; font-size: 18px; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary::after { content: " ▾"; color: var(--ink-soft); }
+  details[open] summary::after { content: " ▴"; }
+
+  .saving { position: fixed; top: calc(env(safe-area-inset-top) + 12px); right: 12px; background: var(--sheet); border: 2px solid var(--ink); border-radius: var(--wobble-c); box-shadow: 2px 2px 0 var(--ink); font-size: 17px; font-weight: 700; padding: 3px 12px 1px; opacity: 0; transition: .2s; pointer-events: none; z-index: 40; }
+  .saving.show { opacity: 1; }
+  .linkbox { display: flex; gap: 10px; align-items: center; }
+  .linkbox input { font-size: 17px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img class="logo" src="art/luvu.png" alt="LUV U">
+    <img class="sticker h1 boil slow" src="art/h-lime.png" alt="">
+    <div class="tag">côté admin</div>
+  </header>
+
+  <!-- Connexion -->
+  <section id="login" class="card" hidden>
+    <h2><span class="scribble">connexion</span></h2>
+    <p class="sub">À faire une seule fois sur chaque appareil. Tout reste enregistré dans ce navigateur.</p>
+    <form id="loginForm">
+      <div class="grid2">
+        <div><label for="owner">Ton pseudo GitHub</label><input id="owner" required autocomplete="off" autocapitalize="off"></div>
+        <div><label for="repo">Nom du dépôt</label><input id="repo" required autocomplete="off" autocapitalize="off"></div>
+      </div>
+      <label for="token">Jeton GitHub (token)</label>
+      <input id="token" type="password" required autocomplete="off" placeholder="github_pat_…">
+      <label for="pass">Mot de passe secret</label>
+      <input id="pass" type="password" required autocomplete="new-password" placeholder="Une phrase longue que toi seul connais">
+      <div class="row" style="margin-top:16px"><button type="submit">Se connecter</button></div>
+      <div class="err" id="loginErr"></div>
+    </form>
+    <div class="help">
+      <b>Créer le jeton :</b>
+      <ol>
+        <li>Ouvre <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com/settings/personal-access-tokens/new</a></li>
+        <li>Nom : « mots d'amour », expiration : la plus longue possible</li>
+        <li>Repository access : <i>Only select repositories</i> → ton dépôt</li>
+        <li>Permissions → <i>Contents</i> : <b>Read and write</b>, <i>Actions</i> : <b>Read and write</b></li>
+        <li>Generate token, puis colle-le ici</li>
+      </ol>
+      <p style="margin:10px 0 0">Le <b>mot de passe secret</b> sert à chiffrer tes messages (le dépôt est public, mais personne ne pourra les lire, même pas elle en avance 😉). Garde-le bien : il faudra aussi le mettre dans GitHub (je te dis où juste après).</p>
+    </div>
+  </section>
+
+  <!-- Initialisation -->
+  <section id="init" class="card" hidden>
+    <h2>première utilisation !</h2>
+    <p class="sub">On prépare l'app : création des clés de notification et du fichier de messages chiffré.</p>
+    <button id="initBtn">Initialiser l'app</button>
+    <div class="err" id="initErr"></div>
+  </section>
+
+  <!-- App -->
+  <main id="app" hidden>
+    <div id="banners"></div>
+    <div class="stats" id="stats"></div>
+
+    <section class="card tilt-l">
+      <div class="tape pink"></div>
+      <h2><span class="scribble">écrire un mot</span></h2>
+      <p class="sub">Il partira dans la file d'attente. Un mot part chaque jour, dans l'ordre.</p>
+      <textarea id="newText" class="big" maxlength="1500" placeholder="Je t'aime. Tu es magnifique ce matin, comme tous les matins…"></textarea>
+      <div class="row between" style="margin-top:8px">
+        <label class="row" style="margin:0;font-weight:400;gap:6px"><input type="checkbox" id="bulk" style="width:auto"> Plusieurs mots d'un coup (un par ligne)</label>
+        <small class="muted" id="charCount">0 / 1500</small>
+      </div>
+      <div class="row" style="margin-top:6px;align-items:end">
+        <div style="flex:1;min-width:180px">
+          <label for="newDate">Pour un jour précis ? <span class="muted">(optionnel : anniversaire, Saint-Valentin…)</span></label>
+          <input type="date" id="newDate">
+        </div>
+        <button id="addBtn">Ajouter ❤</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row between"><h2>file d'attente</h2><small class="muted" id="queueInfo"></small></div>
+      <p class="sub">Le premier de la liste part au prochain envoi. Les mots datés partent le jour choisi.</p>
+      <div class="list" id="queue"></div>
+    </section>
+
+    <section class="card tilt-r">
+      <img class="sticker boil" src="art/h-peach.png" alt="" style="--r:8deg">
+      <h2><span class="scribble">les grandes fêtes</span></h2>
+      <p class="sub">Écris un message spécial à l'avance : ce jour-là, il remplace le mot du jour (qui attendra le lendemain). Ça revient chaque année.</p>
+      <div class="list" id="events"></div>
+      <details style="margin-top:16px">
+        <summary class="small-sum">+ ajouter une fête</summary>
+        <div class="grid2">
+          <div><label for="evName">Nom</label><input id="evName" placeholder="ex : notre premier baiser"></div>
+          <div><label for="evTitle">Titre de la notif</label><input id="evTitle" placeholder="ex : Tu te souviens ? 💋"></div>
+        </div>
+        <div class="row" style="align-items:end">
+          <div style="flex:1;min-width:110px"><label for="evDay">Jour</label><select id="evDay"></select></div>
+          <div style="flex:2;min-width:150px"><label for="evMonth">Mois</label><select id="evMonth"></select></div>
+          <button id="evAdd" class="lime">Ajouter</button>
+        </div>
+      </details>
+    </section>
+
+    <section class="card">
+      <img class="sticker boil" src="art/h-magenta.png" alt="" style="--r:-6deg">
+      <h2>votre histoire</h2>
+      <p class="sub">Chaque mois, le jour où vous vous êtes mis ensemble, elle reçoit un petit rappel en plus du mot du jour.</p>
+      <div class="grid2">
+        <div><label for="cStart">Ensemble depuis le</label><input type="date" id="cStart"></div>
+        <div><label for="cMonthly">Rappel tous les mois</label><select id="cMonthly"><option value="on">Oui</option><option value="off">Non</option></select></div>
+      </div>
+      <label for="cTpl">Le message <span class="muted">({duree} sera remplacé par « 1 an et 3 mois », etc.)</span></label>
+      <textarea id="cTpl" style="min-height:84px"></textarea>
+      <p class="sub" id="cPreview" style="margin-top:10px"></p>
+      <button id="cSave" class="mint">Enregistrer</button>
+    </section>
+
+    <section class="card">
+      <img class="sticker boil" src="art/h-blue.png" alt="" style="--r:-10deg">
+      <h2>ses appareils</h2>
+      <p class="sub">Quand elle active les notifications dans son app, elle reçoit un code : colle-le ici.</p>
+      <div class="list" id="devices"></div>
+      <label for="devCode">Code reçu</label>
+      <textarea id="devCode" style="min-height:70px;font:12px/1.4 ui-monospace,monospace" placeholder="MOT1.eyJlbmRwb2ludCI6…"></textarea>
+      <div class="row" style="margin-top:10px">
+        <input id="devLabel" placeholder="Nom de l'appareil (ex : son téléphone)" style="flex:1;min-width:180px">
+        <button id="devAdd" class="blue">Ajouter l'appareil</button>
+      </div>
+    </section>
+
+    <section class="card tilt-r">
+      <div class="tape mint"></div>
+      <h2>envoyer maintenant</h2>
+      <p class="sub">L'envoi passe par GitHub : ça prend environ 1 minute.</p>
+      <div class="row">
+        <button id="testBtn" class="lime">Envoyer un test</button>
+        <button id="nextBtn">Envoyer le prochain mot maintenant</button>
+      </div>
+      <p class="sub" style="margin:12px 0 0"><a id="actionsLink" target="_blank" rel="noopener">Voir les envois sur GitHub →</a></p>
+    </section>
+
+    <section class="card">
+      <h2>réglages</h2>
+      <div class="grid2">
+        <div><label for="sFrom">Signé par</label><input id="sFrom" placeholder="Ton prénom / surnom"></div>
+        <div><label for="sHour">Heure d'envoi (heure française)</label><select id="sHour"></select></div>
+      </div>
+      <label for="sTitle">Titre de la notification</label>
+      <input id="sTitle" placeholder="Un petit mot pour toi 💌">
+      <label for="sEmpty">Si la file est vide</label>
+      <select id="sEmpty">
+        <option value="repeat">Renvoyer un de mes anciens mots au hasard</option>
+        <option value="skip">Ne rien envoyer</option>
+      </select>
+      <div class="row" style="margin-top:14px"><button id="saveSettings" class="mint">Enregistrer les réglages</button></div>
+    </section>
+
+    <section class="card">
+      <details>
+        <summary id="sentTitle">Déjà envoyés</summary>
+        <div class="list" id="sent" style="margin-top:14px"></div>
+      </details>
+    </section>
+
+    <section class="card">
+      <h2>le lien de son app</h2>
+      <p class="sub">Envoie-lui ce lien, elle l'ouvre dans Chrome puis « Installer » / « Ajouter à l'écran d'accueil ».</p>
+      <div class="linkbox"><input id="herLink" readonly><button id="copyLink" class="ghost">Copier</button></div>
+    </section>
+
+    <div class="row" style="justify-content:center"><button class="plain" id="logout">Se déconnecter de cet appareil</button></div>
+  </main>
+</div>
+<div class="saving" id="saving">Enregistrement…</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const FILE = 'data.enc.json';
+const ITER = 250000;
+const LS = 'mots-admin';
+let cfg = null;        // {owner, repo, token, pass}
+let state = null;      // {data, sha}
+let branch = 'main';
+let editingId = null;
+
+// ---------- utils ----------
+function el(tag, props = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') n.className = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) n.setAttribute(k, v === true ? '' : v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) n.append(k.nodeType ? k : String(k));
+  return n;
+}
+function toast(t) {
+  const n = $('#toast'); n.textContent = t; n.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(() => n.classList.remove('show'), 2800);
+}
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const enc = new TextEncoder(), dec = new TextDecoder();
+function bytesToB64(bytes) {
+  let s = ''; const b = new Uint8Array(bytes);
+  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode.apply(null, b.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+const b64ToBytes = (s) => Uint8Array.from(atob(s.replace(/\s/g, '')), (c) => c.charCodeAt(0));
+const b64url = (bytes) => bytesToB64(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+function b64urlToBytes(s) {
+  const pad = '='.repeat((4 - (s.length % 4)) % 4);
+  return b64ToBytes((s + pad).replace(/-/g, '+').replace(/_/g, '/'));
+}
+function parisToday() { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date()); }
+function fmtDate(ymd) { const [y, m, d] = ymd.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'long' }); }
+function fmtDateTime(iso) { return new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); }
+
+// ---------- crypto (même format que scripts/send.mjs) ----------
+async function aesKey(pass, salt, iter) {
+  const base = await crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function encryptData(data, pass) {
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await aesKey(pass, salt, ITER);
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify(data)));
+  return { v: 1, kdf: 'PBKDF2-SHA256', iter: ITER, salt: bytesToB64(salt), iv: bytesToB64(iv), ct: bytesToB64(ct) };
+}
+async function decryptData(box, pass) {
+  const key = await aesKey(pass, b64ToBytes(box.salt), box.iter);
+  try {
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBytes(box.iv) }, key, b64ToBytes(box.ct));
+    return JSON.parse(dec.decode(pt));
+  } catch { throw new Error('Mot de passe secret incorrect.'); }
+}
+
+// ---------- GitHub ----------
+async function gh(path, opts = {}) {
+  const res = await fetch(`https://api.github.com/repos/${cfg.owner}/${cfg.repo}${path}`, {
+    cache: 'no-store',
+    ...opts,
+    headers: { Authorization: `Bearer ${cfg.token}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28', ...(opts.headers || {}) },
+  });
+  if (res.status === 401) throw new Error('Jeton GitHub invalide ou expiré.');
+  return res;
+}
+async function getFile(path) {
+  const res = await gh(`/contents/${path}?ref=${encodeURIComponent(branch)}&t=${Date.now()}`);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`Lecture impossible (${res.status})`);
+  const j = await res.json();
+  return { text: dec.decode(b64ToBytes(j.content)), sha: j.sha };
+}
+async function putFile(path, text, sha, message) {
+  const res = await gh(`/contents/${path}`, {
+    method: 'PUT',
+    body: JSON.stringify({ message, content: bytesToB64(enc.encode(text)), sha: sha || undefined, branch }),
+  });
+  if (res.status === 409 || res.status === 422) { const e = new Error('conflict'); e.conflict = true; throw e; }
+  if (res.status === 403 || res.status === 404) throw new Error("Le jeton n'a pas le droit d'écrire dans ce dépôt (permission Contents : Read and write).");
+  if (!res.ok) throw new Error(`Enregistrement impossible (${res.status})`);
+  return (await res.json()).content.sha;
+}
+async function loadData() {
+  const f = await getFile(FILE);
+  if (!f) return null;
+  return { data: await decryptData(JSON.parse(f.text), cfg.pass), sha: f.sha };
+}
+
+// Applique une modification sur la version la plus récente, puis enregistre (file d'attente pour éviter les collisions).
+let chain = Promise.resolve();
+function mutate(fn, message) {
+  const run = async () => {
+    $('#saving').classList.add('show');
+    try {
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const fresh = await loadData();
+        fn(fresh.data);
+        try {
+          const text = JSON.stringify(await encryptData(fresh.data, cfg.pass));
+          const sha = await putFile(FILE, text, fresh.sha, message);
+          state = { data: fresh.data, sha };
+          render();
+          return true;
+        } catch (e) {
+          if (!e.conflict) throw e;
+          await new Promise((r) => setTimeout(r, 800 * (attempt + 1)));
+        }
+      }
+      throw new Error('Conflit, réessaie dans un instant.');
+    } catch (e) {
+      toast('❌ ' + e.message);
+      return false;
+    } finally {
+      $('#saving').classList.remove('show');
+    }
+  };
+  const p = chain.then(run);
+  chain = p.catch(() => {});
+  return p;
+}
+
+// ---------- écrans ----------
+function show(id) { for (const s of ['login', 'init', 'app']) $('#' + s).hidden = s !== id; }
+
+function guessRepo() {
+  const host = location.hostname;
+  if (host.endsWith('.github.io')) {
+    const owner = host.split('.')[0];
+    const seg = location.pathname.split('/').filter(Boolean)[0];
+    return { owner, repo: seg && !seg.endsWith('.html') ? seg : host };
+  }
+  return { owner: '', repo: '' };
+}
+
+async function connect() {
+  const r = await gh('');
+  if (r.status === 404) throw new Error('Dépôt introuvable : vérifie ton pseudo, le nom du dépôt et que le jeton y a accès.');
+  if (!r.ok) throw new Error(`GitHub a répondu ${r.status}`);
+  branch = (await r.json()).default_branch || 'main';
+  const loaded = await loadData();
+  if (!loaded) { show('init'); return; }
+  state = loaded;
+  show('app');
+  render();
+  seedDefaults();
+}
+
+$('#loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('#loginErr').textContent = '';
+  cfg = { owner: $('#owner').value.trim(), repo: $('#repo').value.trim(), token: $('#token').value.trim(), pass: $('#pass').value };
+  const btn = e.submitter; if (btn) btn.disabled = true;
+  try {
+    await connect();
+    try { localStorage.setItem(LS, JSON.stringify(cfg)); } catch {}
+  } catch (err) {
+    $('#loginErr').textContent = err.message;
+  } finally { if (btn) btn.disabled = false; }
+});
+
+$('#initBtn').addEventListener('click', async () => {
+  const btn = $('#initBtn'); btn.disabled = true; $('#initErr').textContent = '';
+  try {
+    if (cfg.pass.length < 10) throw new Error('Choisis un mot de passe secret plus long (10 caractères minimum). Déconnecte-toi et recommence.');
+    const kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign']);
+    const pub = b64url(await crypto.subtle.exportKey('raw', kp.publicKey));
+    const priv = (await crypto.subtle.exportKey('jwk', kp.privateKey)).d;
+    const data = {
+      v: 1,
+      createdAt: new Date().toISOString(),
+      vapid: { publicKey: pub, privateKey: priv, subject: `https://${cfg.owner.toLowerCase()}.github.io` },
+      settings: { title: 'Un petit mot pour toi 💌', from: '', hour: 8, whenEmpty: 'repeat' },
+      subscriptions: [], queue: [], sent: [], lastSentDate: null,
+    };
+    const sha = await putFile(FILE, JSON.stringify(await encryptData(data, cfg.pass)), null, 'Initialisation 💌');
+    const conf = await getFile('config.json');
+    await putFile('config.json', JSON.stringify({ vapidPublicKey: pub }, null, 2) + '\n', conf?.sha, 'Clé publique des notifications');
+    state = { data, sha };
+    try { localStorage.setItem(LS, JSON.stringify(cfg)); localStorage.setItem(LS + '-fresh', '1'); } catch {}
+    show('app'); render(); seedDefaults();
+  } catch (e) {
+    $('#initErr').textContent = e.message;
+  } finally { btn.disabled = false; }
+});
+
+// ---------- rendu ----------
+function render() {
+  const d = state.data;
+  const today = parisToday();
+  const queue = d.queue || [];
+  const undated = queue.filter((m) => !m.date);
+  const dated = queue.filter((m) => m.date).sort((a, b) => a.date.localeCompare(b.date));
+  const subs = d.subscriptions || [];
+  const sent = d.sent || [];
+
+  // bannières
+  const banners = $('#banners'); banners.replaceChildren();
+  let fresh = false; try { fresh = localStorage.getItem(LS + '-fresh') === '1'; } catch {}
+  if (fresh) {
+    banners.append(el('div', { class: 'banner' },
+      el('b', {}, 'Dernière étape côté GitHub : '),
+      'ajoute ton mot de passe secret comme secret nommé ', el('code', {}, 'PASSPHRASE'), ' ',
+      el('a', { href: `https://github.com/${cfg.owner}/${cfg.repo}/settings/secrets/actions/new`, target: '_blank', rel: 'noopener' }, 'ici'),
+      ' (Name : PASSPHRASE, Secret : ton mot de passe). ',
+      el('button', { class: 'plain', style: 'color:var(--ink)', onclick: () => { try { localStorage.removeItem(LS + '-fresh'); } catch {} render(); } }, "C'est fait ✓"),
+    ));
+  }
+  for (const e of (d.events || [])) {
+    const n = daysUntil(e.md, today);
+    const stale = !e.text?.trim() || (e.lastSent && e.lastSent >= (e.updatedAt || ''));
+    if (n <= 14 && stale) banners.append(el('div', { class: 'banner' }, el('b', {}, `${e.emoji || '🎉'} ${e.name} ${n === 0 ? "c'est aujourd'hui" : n === 1 ? 'demain' : 'dans ' + n + ' jours'} : `), "tu n'as pas encore écrit le message spécial (plus bas, dans « les grandes fêtes »)."));
+  }
+  if (!subs.length) banners.append(el('div', { class: 'banner' }, el('b', {}, 'Aucun appareil : '), "envoie-lui le lien de son app (en bas), elle active les notifications et t'envoie son code."));
+
+  // stats
+  let daysAhead = undated.length;
+  const st = $('#stats'); st.replaceChildren(
+    el('div', { class: 'stat' + (daysAhead < 3 ? ' warn' : '') }, el('div', { class: 'n' }, daysAhead), el('div', { class: 'l' }, daysAhead > 1 ? "jours d'avance" : "jour d'avance")),
+    el('div', { class: 'stat' }, el('div', { class: 'n' }, sent.length), el('div', { class: 'l' }, sent.length > 1 ? 'mots envoyés' : 'mot envoyé')),
+    el('div', { class: 'stat' + (subs.length ? '' : ' warn') }, el('div', { class: 'n' }, subs.length), el('div', { class: 'l' }, subs.length > 1 ? 'appareils' : 'appareil')),
+  );
+
+  // file
+  const q = $('#queue'); q.replaceChildren();
+  $('#queueInfo').textContent = d.lastSentDate === today ? "Le mot d'aujourd'hui est déjà parti ✓" : `Prochain envoi : aujourd'hui à ${d.settings?.hour ?? 8}h`;
+  if (!queue.length) q.append(el('p', { class: 'muted', style: 'margin:0' }, 'Aucun mot en attente. Écris-en quelques-uns !'));
+  const nextId = (dated.find((m) => m.date <= today) || undated[0] || {}).id;
+  for (const m of dated) q.append(msgItem(m, { dated: true, next: m.id === nextId }));
+  undated.forEach((m, i) => q.append(msgItem(m, { index: i, count: undated.length, next: m.id === nextId })));
+
+  // appareils
+  const dv = $('#devices'); dv.replaceChildren();
+  for (const s of subs) {
+    dv.append(el('div', { class: 'msg' }, el('div', { class: 'foot', style: 'margin:0' },
+      el('div', {}, el('div', {}, s.label || 'Appareil'), el('div', { class: 'info' }, 'ajouté le ' + fmtDateTime(s.addedAt))),
+      el('div', { class: 'tools' }, el('button', { title: 'Retirer', onclick: () => {
+        if (confirm(`Retirer « ${s.label || 'cet appareil'} » ? Il ne recevra plus les mots.`)) mutate((dd) => { dd.subscriptions = dd.subscriptions.filter((x) => x.subscription.endpoint !== s.subscription.endpoint); }, 'Appareil retiré');
+      } }, '🗑')),
+    )));
+  }
+
+  // envoyés
+  $('#sentTitle').textContent = `Déjà envoyés (${sent.length})`;
+  const se = $('#sent'); se.replaceChildren();
+  if (!sent.length) se.append(el('p', { class: 'muted', style: 'margin:0' }, 'Rien encore.'));
+  for (const m of sent.slice(0, 100)) {
+    se.append(el('div', { class: 'msg' }, el('div', { class: 't' }, m.text), el('div', { class: 'foot' }, el('div', { class: 'info' }, fmtDateTime(m.sentAt) + (m.repeat ? ' · renvoyé' : '') + (m.event ? ' · ' + m.event : '')))));
+  }
+
+  renderEvents(today);
+  renderCouple(today);
+
+  // réglages
+  const s = d.settings || {};
+  if (document.activeElement?.closest?.('#sFrom,#sTitle,#sHour,#sEmpty') == null) {
+    $('#sFrom').value = s.from || '';
+    $('#sTitle').value = s.title || '';
+    $('#sHour').value = String(s.hour ?? 8);
+    $('#sEmpty').value = s.whenEmpty || 'repeat';
+  }
+
+  const link = cfg.owner && `https://${cfg.owner.toLowerCase()}.github.io/${cfg.repo.toLowerCase() === cfg.owner.toLowerCase() + '.github.io' ? '' : cfg.repo + '/'}`;
+  $('#herLink').value = link;
+  $('#actionsLink').href = `https://github.com/${cfg.owner}/${cfg.repo}/actions/workflows/mot-du-jour.yml`;
+}
+
+function msgItem(m, { dated, index, count, next }) {
+  if (editingId === m.id) {
+    const ta = el('textarea', { class: 'big', maxlength: '1500' }); ta.value = m.text;
+    const di = el('input', { type: 'date' }); di.value = m.date || '';
+    return el('div', { class: 'msg' }, ta,
+      el('div', { class: 'row', style: 'margin-top:8px' },
+        el('div', { style: 'flex:1;min-width:160px' }, di),
+        el('button', { class: 'plain', onclick: () => { editingId = null; render(); } }, 'Annuler'),
+        el('button', { onclick: () => {
+          const text = ta.value.trim(); if (!text) return;
+          editingId = null;
+          mutate((d) => { const x = d.queue.find((y) => y.id === m.id); if (x) { x.text = text; x.date = di.value || undefined; } }, 'Mot modifié');
+        } }, 'Enregistrer'),
+      ));
+  }
+  const info = [];
+  if (next) info.push(el('span', { class: 'pill next' }, 'prochain'));
+  if (dated) info.push(el('span', { class: 'pill' }, '📅 ' + fmtDate(m.date)));
+  const tools = el('div', { class: 'tools' });
+  if (!dated) {
+    tools.append(el('button', { title: 'Monter', disabled: index === 0, onclick: () => move(m.id, -1) }, '↑'));
+    tools.append(el('button', { title: 'Descendre', disabled: index === count - 1, onclick: () => move(m.id, 1) }, '↓'));
+  }
+  tools.append(el('button', { title: 'Modifier', onclick: () => { editingId = m.id; render(); } }, '✎'));
+  tools.append(el('button', { title: 'Supprimer', onclick: () => { if (confirm('Supprimer ce mot ?')) mutate((d) => { d.queue = d.queue.filter((y) => y.id !== m.id); }, 'Mot supprimé'); } }, '🗑'));
+  return el('div', { class: 'msg' }, el('div', { class: 't' }, m.text), el('div', { class: 'foot' }, el('div', { class: 'info row', style: 'gap:6px' }, info), tools));
+}
+
+
+// ---------- grandes fêtes & histoire ----------
+const MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+const DEFAULT_EVENTS = [
+  { name: 'Son anniversaire', md: '06-03', emoji: '🎂', title: 'Joyeux anniversaire mon amour 🎂' },
+  { name: 'Saint-Valentin', md: '02-14', emoji: '💘', title: 'Joyeuse Saint-Valentin 💘' },
+  { name: 'Noël', md: '12-25', emoji: '🎄', title: 'Joyeux Noël 🎄' },
+  { name: 'Nouvel an', md: '01-01', emoji: '🎆', title: 'Bonne année mon cœur 🎆' },
+];
+const DEFAULT_TPL = "Ça fait {duree} qu'on est ensemble. Je t'aime encore plus qu'au premier jour 💕";
+const evDrafts = {};
+
+function seedDefaults() {
+  const d = state.data;
+  if (Array.isArray(d.events) && d.couple) return;
+  mutate((dd) => {
+    if (!Array.isArray(dd.events)) dd.events = DEFAULT_EVENTS.map((e) => ({ id: uid(), text: '', ...e }));
+    if (!dd.couple) dd.couple = { start: '2026-09-13', monthly: true, template: DEFAULT_TPL };
+  }, 'Grandes fêtes et rappel mensuel');
+}
+
+const fmtMd = (md) => { const [m, d] = md.split('-').map(Number); return `${d === 1 ? '1er' : d} ${MONTHS[m - 1]}`; };
+function daysUntil(md, today) {
+  const [ty, tm, td] = today.split('-').map(Number);
+  const [m, d] = md.split('-').map(Number);
+  const t0 = Date.UTC(ty, tm - 1, td);
+  let t = Date.UTC(ty, m - 1, d);
+  if (t < t0) t = Date.UTC(ty + 1, m - 1, d);
+  return Math.round((t - t0) / 864e5);
+}
+function duree(months) {
+  const y = Math.floor(months / 12), m = months % 12;
+  const ys = y ? `${y} an${y > 1 ? 's' : ''}` : '', ms = m ? `${m} mois` : '';
+  return ys && ms ? `${ys} et ${ms}` : ys || ms;
+}
+
+function renderEvents(today) {
+  const box = $('#events'); box.replaceChildren();
+  const events = [...(state.data.events || [])].sort((a, b) => daysUntil(a.md, today) - daysUntil(b.md, today));
+  if (!events.length) box.append(el('p', { class: 'muted', style: 'margin:0' }, 'Aucune fête. Ajoutes-en une !'));
+  for (const e of events) {
+    const n = daysUntil(e.md, today);
+    const draft = evDrafts[e.id] || { title: e.title || '', text: e.text || '' };
+    const ti = el('input', { placeholder: 'Titre de la notif' }); ti.value = draft.title;
+    const ta = el('textarea', { class: 'big', maxlength: '1500', placeholder: 'Écris ton message spécial…' }); ta.value = draft.text;
+    const keep = () => { evDrafts[e.id] = { title: ti.value, text: ta.value }; };
+    ti.addEventListener('input', keep); ta.addEventListener('input', keep);
+    let status = '';
+    if (e.lastSent && e.lastSent >= (e.updatedAt || '')) status = `Envoyé le ${fmtMd(e.lastSent.slice(5))} ${e.lastSent.slice(0, 4)}. Écris-en un nouveau pour l'an prochain !`;
+    else if (e.text?.trim()) status = 'Prêt ✓';
+    box.append(el('div', { class: 'msg' },
+      el('div', { class: 'ev-head' },
+        el('span', { class: 'ev-name' }, `${e.emoji || '🎉'} ${e.name}`),
+        el('span', { class: 'ev-when' + (n <= 14 ? ' ev-soon' : '') }, `${fmtMd(e.md)} · ${n === 0 ? "aujourd'hui !" : n === 1 ? 'demain' : 'dans ' + n + ' jours'}`),
+      ),
+      ti, ta,
+      el('div', { class: 'foot' },
+        el('span', { class: 'info' }, status),
+        el('div', { class: 'row', style: 'gap:6px' },
+          el('div', { class: 'tools' }, el('button', { title: 'Supprimer cette fête', onclick: () => {
+            if (confirm(`Supprimer « ${e.name} » ?`)) mutate((d) => { d.events = d.events.filter((x) => x.id !== e.id); }, 'Fête supprimée');
+          } }, '🗑')),
+          el('button', { class: 'ghost', onclick: async () => {
+            const title = ti.value.trim(), text = ta.value.trim();
+            const ok = await mutate((d) => { const x = d.events.find((y) => y.id === e.id); if (x) { x.title = title; x.text = text; x.updatedAt = parisToday() + 'T' + new Date().toISOString().slice(11); } }, `Message « ${e.name} »`);
+            if (ok) { delete evDrafts[e.id]; toast('Message enregistré ❤'); }
+          } }, 'Enregistrer'),
+        ),
+      ),
+    ));
+  }
+}
+
+function renderCouple(today) {
+  const c = state.data.couple || { start: '2026-09-13', monthly: true, template: DEFAULT_TPL };
+  if (document.activeElement?.closest?.('#cStart,#cMonthly,#cTpl') == null) {
+    $('#cStart').value = c.start || '';
+    $('#cMonthly').value = c.monthly === false ? 'off' : 'on';
+    $('#cTpl').value = c.template || DEFAULT_TPL;
+  }
+  updatePreview(today);
+}
+function updatePreview(today = parisToday()) {
+  const start = $('#cStart').value, p = $('#cPreview');
+  if (!start) { p.textContent = 'Indique la date où vous vous êtes mis ensemble.'; return; }
+  if ($('#cMonthly').value === 'off') { p.textContent = 'Rappel mensuel désactivé.'; return; }
+  const [sy, sm, sd] = start.split('-').map(Number);
+  const dayIn = (yy, mm) => Math.min(sd, new Date(Date.UTC(yy, mm, 0)).getUTCDate());
+  const sentToday = state.data.lastMonthlyDate === today;
+  let y = Number(today.slice(0, 4)), m = Number(today.slice(5, 7)), months = 0;
+  for (let i = 0; i < 40; i++) {
+    const date = `${y}-${String(m).padStart(2, '0')}-${String(dayIn(y, m)).padStart(2, '0')}`;
+    months = (y - sy) * 12 + (m - sm);
+    if (months >= 1 && (date > today || (date === today && !sentToday))) break;
+    if (++m > 12) { m = 1; y++; }
+  }
+  const tpl = $('#cTpl').value || DEFAULT_TPL;
+  p.textContent = `Prochain rappel : le ${dayIn(y, m)} ${MONTHS[m - 1]} ${y} → « ${tpl.replaceAll('{duree}', duree(months))} »`;
+}
+['#cStart', '#cMonthly', '#cTpl'].forEach((id) => $(id).addEventListener('input', () => updatePreview()));
+$('#cSave').addEventListener('click', async () => {
+  const c = { start: $('#cStart').value, monthly: $('#cMonthly').value !== 'off', template: $('#cTpl').value.trim() || DEFAULT_TPL };
+  if (await mutate((d) => { d.couple = { ...(d.couple || {}), ...c }; }, 'Votre histoire')) toast('Enregistré 💕');
+});
+
+for (let i = 1; i <= 31; i++) $('#evDay').append(el('option', { value: String(i).padStart(2, '0') }, String(i)));
+MONTHS.forEach((m, i) => $('#evMonth').append(el('option', { value: String(i + 1).padStart(2, '0') }, m)));
+$('#evAdd').addEventListener('click', async () => {
+  const name = $('#evName').value.trim();
+  if (!name) return $('#evName').focus();
+  const md = `${$('#evMonth').value}-${$('#evDay').value}`;
+  const [mm, dd] = md.split('-').map(Number);
+  if (dd > new Date(Date.UTC(2024, mm, 0)).getUTCDate()) return toast("Ce jour n'existe pas dans ce mois 🙃");
+  const ev = { id: uid(), name, md, emoji: '🎉', title: $('#evTitle').value.trim() || name, text: '' };
+  if (await mutate((d) => { d.events = [...(d.events || []), ev]; }, 'Nouvelle fête')) { $('#evName').value = ''; $('#evTitle').value = ''; toast('Fête ajoutée, écris-lui son message !'); }
+});
+
+function move(id, dir) {
+  mutate((d) => {
+    const und = d.queue.filter((m) => !m.date);
+    const i = und.findIndex((m) => m.id === id); const j = i + dir;
+    if (i < 0 || j < 0 || j >= und.length) return;
+    [und[i], und[j]] = [und[j], und[i]];
+    d.queue = [...d.queue.filter((m) => m.date), ...und];
+  }, 'Ordre modifié');
+}
+
+// ---------- actions ----------
+$('#newText').addEventListener('input', () => { $('#charCount').textContent = `${$('#newText').value.length} / 1500`; });
+$('#addBtn').addEventListener('click', async () => {
+  const raw = $('#newText').value.trim();
+  if (!raw) return $('#newText').focus();
+  const date = $('#newDate').value || undefined;
+  if (date && date < parisToday()) return toast('Cette date est déjà passée 🙃');
+  const texts = $('#bulk').checked ? raw.split('\n').map((t) => t.trim()).filter(Boolean) : [raw];
+  const items = texts.map((text) => ({ id: uid(), text, date, createdAt: new Date().toISOString() }));
+  const ok = await mutate((d) => { d.queue = [...(d.queue || []), ...items]; }, items.length > 1 ? `${items.length} mots ajoutés` : 'Nouveau mot');
+  if (ok) { $('#newText').value = ''; $('#newDate').value = ''; $('#charCount').textContent = '0 / 1500'; toast(items.length > 1 ? `${items.length} mots ajoutés ❤` : 'Ajouté ❤'); }
+});
+
+function parseCode(code) {
+  code = code.trim().replace(/\s/g, '');
+  let obj;
+  try { obj = JSON.parse(code); } catch {
+    try { obj = JSON.parse(dec.decode(b64urlToBytes(code.replace(/^MOT1\./, '')))); } catch { obj = null; }
+  }
+  if (!obj?.endpoint?.startsWith('https://') || !obj.keys?.p256dh || !obj.keys?.auth) throw new Error("Ce code n'est pas valide. Demande-lui de le renvoyer en entier.");
+  return { endpoint: obj.endpoint, keys: { p256dh: obj.keys.p256dh, auth: obj.keys.auth } };
+}
+$('#devAdd').addEventListener('click', async () => {
+  let sub;
+  try { sub = parseCode($('#devCode').value); } catch (e) { return toast(e.message); }
+  const label = $('#devLabel').value.trim() || 'Son téléphone';
+  const ok = await mutate((d) => {
+    d.subscriptions = (d.subscriptions || []).filter((x) => x.subscription.endpoint !== sub.endpoint);
+    d.subscriptions.push({ label, subscription: sub, addedAt: new Date().toISOString() });
+  }, 'Appareil ajouté');
+  if (ok) { $('#devCode').value = ''; $('#devLabel').value = ''; toast('Appareil ajouté ! Essaie « Envoyer un test » 💌'); }
+});
+
+async function dispatch(mode) {
+  if (!(state.data.subscriptions || []).length) return toast("Ajoute d'abord son appareil.");
+  if (mode === 'next' && !confirm("Envoyer le prochain mot tout de suite ? (Ce sera son mot du jour, il n'y en aura pas d'autre aujourd'hui.)")) return;
+  try {
+    const res = await gh('/actions/workflows/mot-du-jour.yml/dispatches', { method: 'POST', body: JSON.stringify({ ref: branch, inputs: { mode } }) });
+    if (res.status === 403 || res.status === 404) throw new Error("Le jeton n'a pas la permission Actions : Read and write.");
+    if (!res.ok) throw new Error(`GitHub a répondu ${res.status}`);
+    toast(mode === 'test' ? 'Test lancé, la notif arrive dans ~1 min 💌' : 'C\'est parti, ça arrive dans ~1 min 💌');
+    if (mode === 'next') setTimeout(async () => { try { const l = await loadData(); if (l) { state = l; render(); } } catch {} }, 75000);
+  } catch (e) { toast('❌ ' + e.message); }
+}
+$('#testBtn').addEventListener('click', () => dispatch('test'));
+$('#nextBtn').addEventListener('click', () => dispatch('next'));
+
+for (let h = 5; h <= 23; h++) $('#sHour').append(el('option', { value: String(h) }, `${h}h00`));
+$('#saveSettings').addEventListener('click', async () => {
+  const s = { from: $('#sFrom').value.trim(), title: $('#sTitle').value.trim() || 'Un petit mot pour toi 💌', hour: Number($('#sHour').value), whenEmpty: $('#sEmpty').value };
+  if (await mutate((d) => { d.settings = { ...(d.settings || {}), ...s }; }, 'Réglages')) toast('Réglages enregistrés');
+});
+
+$('#copyLink').addEventListener('click', async () => { try { await navigator.clipboard.writeText($('#herLink').value); toast('Lien copié'); } catch { $('#herLink').select(); } });
+$('#logout').addEventListener('click', () => {
+  if (!confirm('Se déconnecter de cet appareil ? (Tes mots restent sur GitHub.)')) return;
+  try { localStorage.removeItem(LS); } catch {}
+  location.reload();
+});
+
+// ---------- démarrage ----------
+(async () => {
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(LS) || 'null'); } catch {}
+  const g = guessRepo();
+  $('#owner').value = saved?.owner || g.owner;
+  $('#repo').value = saved?.repo || g.repo;
+  if (saved?.token && saved?.pass) {
+    cfg = saved;
+    try { await connect(); return; } catch (e) { $('#loginErr').textContent = e.message; }
+  }
+  show('login');
+})();
+</script>
+<script src="sketch.js"></script>
+</body>
+</html>

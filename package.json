@@ -1,0 +1,13 @@
+{
+  "name": "mots-d-amour",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Un mot d'amour par jour, en notification",
+  "scripts": {
+    "send": "node scripts/send.mjs"
+  },
+  "dependencies": {
+    "web-push": "3.6.7"
+  }
+}
